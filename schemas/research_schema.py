@@ -45,4 +45,6 @@ class ResearcherOutput(BaseModel):
                 )
 
         return self
-        
+# Your schema validates the relationships between research records, but it
+# doesn't verify whether a website actually supports a particular claim.
+# That responsibility belongs to the Researcher Agent's collection and evidence-extraction process.
