@@ -19,6 +19,12 @@ def create_outliner_prompt(outliner_input: OutlinerInput) -> str:
         indent=2
     )
 
+    allowed_evidence_ids = [
+        item.evidence_id
+        for item in outliner_input.research.evidence
+    ]
+    allowed_evidence_json = json.dumps(allowed_evidence_ids)
+
     prompt = f"""
     You are an Outliner Agent.
 
@@ -29,7 +35,6 @@ def create_outliner_prompt(outliner_input: OutlinerInput) -> str:
     Research Data:
     {research_json}
 
-    
 Instructions:
 1. Create a suitable title.
 2. Write a short introduction.
@@ -38,9 +43,16 @@ Instructions:
 5. The key_points field MUST be a JSON array of strings, not a single string.
 6. Include at least two concise key points in each section.
 7. The evidence_ids field MUST be a JSON array of strings.
-8. Use only evidence IDs present in the research data.
-9. Do not invent evidence IDs.
-10. Write a suitable conclusion.
+8. Use only the evidence IDs listed in the allowed evidence IDs section below.
+9. Source IDs and Evidence IDs are different.
+10. Source IDs identify original sources, such as S1 and S2.
+11. Evidence IDs identify specific findings, such as E1 and E2.
+12. NEVER use a Source ID in the evidence_ids field.
+13. The only allowed evidence IDs are:
+    {allowed_evidence_json}
+14. Use only these allowed evidence IDs.
+15. Do not invent evidence IDs.
+16. If no evidence IDs are available, use an empty array.
 
 IMPORTANT JSON FORMAT:
 - sections must be an array of objects.
@@ -60,11 +72,37 @@ Example section:
 }}
 
 
-    Return only valid JSON with these fields:
-    title, introduction, sections, conclusion.
+        VERY IMPORTANT OUTPUT REQUIREMENTS:
 
-    Each section must contain:
-    heading, key_points, evidence_ids.
+    1. You MUST return all four top-level fields:
+       title, introduction, sections, conclusion.
+
+    2. NEVER omit the conclusion field.
+    3. The conclusion must be a non-empty string.
+    4. The introduction must be a non-empty string.
+    5. The sections array must contain at least one section.
+    6. Every section must contain heading, key_points and evidence_ids.
+
+    Return ONLY valid JSON.
+    Do not include Markdown code fences.
+    Do not include explanations before or after the JSON.
+
+    REQUIRED JSON STRUCTURE:
+    {{
+        "title": "Learning Python",
+        "introduction": "An introduction to Python programming.",
+        "sections": [
+            {{
+                "heading": "Python Basics",
+                "key_points": [
+                    "Python is a high-level programming language.",
+                    "Python has readable syntax."
+                ],
+                "evidence_ids": ["E1"]
+            }}
+        ],
+        "conclusion": "Python is a useful programming language for beginners."
+    }}
     """
 
     return prompt
